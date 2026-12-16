@@ -1,0 +1,51 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+selftest_out/
+*.joblib
+# Personal recordings and results never belong in the repository
+data/
+web_data/
+sample_recordings/
+*.mp4
+*.mkv
+*.mov
+*.wav
+*.evidence/
+*.typed.txt
+*.typed.json
+*.srt
+*.decisions.txt
+*.candidates.txt
+.claude/
+
+# Anything the program writes about a real recording: key logs, measurements,
+# video frames and spectrograms (these can show your screen), profiles, settings
+events.json
+events.original.json
+evidence.txt
+evidence.json
+frame_*.png
+spec_*.png
+sheet*.png
+profiles/
+config.json
+*.typewriter.srt
+*.lines.srt
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.webm
+*.avi
+
+# Secrets and editor/OS clutter
+.env
+.env.*
+*.pem
+*.key
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
