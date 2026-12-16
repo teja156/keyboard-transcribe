@@ -24,6 +24,7 @@ nav button{background:none;border:0;color:var(--muted);font:inherit;padding:6px 
 nav button.on{color:var(--ink);background:var(--bg);font-weight:600}
 button{font:inherit;color:inherit}
 .btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:7px;cursor:pointer}
+a.btn{color:var(--ink);text-decoration:none;display:inline-block}
 .btn:hover{border-color:var(--muted)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 @media (prefers-color-scheme:dark){.btn.primary{color:#10131c}}
@@ -200,7 +201,7 @@ function render(startAt=0){
       h('div',{class:'card'},
         h('h2',{},'What was typed', h('label',{class:'f'},h('input',{type:'checkbox',id:'follow',checked:follow?'':null,onchange:e=>{follow=e.target.checked;tick(true)}}),'follow the video')),
         typed,
-        h('div',{class:'legend'},h('span',{},h('i',{class:'guess',style:'color:var(--guess);background:var(--guess-soft)'},'abc'),' guess'),h('span',{},'Click a character to jump to it and change it.'),h('span',{},'Capitals are not detected.')))),
+        h('div',{class:'legend'},h('span',{},h('i',{class:'guess',style:'color:var(--guess);background:var(--guess-soft)'},'abc'),' guess'),h('span',{},'Click a character to jump to it and change it.'),h('span',{},'Capitals and Shift characters need a profile trained with Shift.')))),
     h('div',{class:'tl-wrap'}, h('div',{class:'kv'},'Every sound, by loudness. ',h('b',{style:'color:var(--accent)'},'Blue'),' = key press, ',h('b',{style:'color:var(--guess)'},'amber'),' = guessed key press, grey = key release or noise. Click any bar.'), tl),
     h('div',{class:'row'},
       h('div',{class:'card',id:'detail'}),
