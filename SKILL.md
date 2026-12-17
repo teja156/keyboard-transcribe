@@ -1,14 +1,20 @@
 ---
 name: keyboard-transcribe
-description: Work out what was typed in a video or audio recording from the sound of the keyboard, and write captions (SRT) for it. Use when the user asks to caption, transcribe, decode or "figure out" typing in one of their own recordings, mentions keystroke sounds or keyboard-transcribe, or asks to train/record keyboard samples for this. Scripts measure every click; Claude does the inference.
+description: Proof of concept of an acoustic side-channel attack on keyboards. Works out what was typed in a video or audio recording from the sound of the keys, for security research, demonstration and awareness. Use when the user asks to decode, recover, transcribe or "figure out" typing in a recording of their own or one they are authorized to test, mentions keystroke sounds, acoustic keystroke attacks or keyboard-transcribe, or asks to train/record keyboard samples for this. Scripts measure every click; Claude does the inference.
 ---
 
 # keyboard-transcribe
 
-Recover typed text from keyboard sounds in the user's own recordings, and write
-SRT captions timed to the typing. The bundled program does the measuring. You do
-the reasoning. Neither is enough alone: you cannot hear, and the trained model
-alone is wrong too often.
+A proof of concept of an acoustic side-channel attack: recover typed text from
+keyboard sounds in a recording, to show how much typing leaks through a
+microphone. The bundled program does the measuring. You do the reasoning. Neither
+is enough alone: you cannot hear, and the trained model alone is wrong too often.
+
+**Whose recording.** Work only on recordings of the user's own typing, or ones
+they say they are authorized to test (a security assessment, a consenting
+participant in a demo). If a request is plainly about someone else's typing
+without their knowledge, such as a recording of another person entering a
+password, decline and say why.
 
 ## Running the program
 
@@ -73,7 +79,7 @@ so and ask, rather than pressing on.
 | The user wants | Do this |
 | --- | --- |
 | To add training data | "Training" below |
-| Text / captions from a recording | "Decoding" below |
+| The text typed in a recording | "Decoding" below |
 | To know how good it is | Report the accuracy `train` prints, and say what you verified |
 
 ## Training
@@ -191,7 +197,7 @@ key's own sound and leave the shift sound out. If the profile has no `shift`
 samples, Shift is not detected: output is lower-case and unshifted unless the
 screen or context shows otherwise, and you should say so if case matters.
 
-### 6. Write the captions
+### 6. Write the result
 
 Write a decisions file, one press per line:
 
@@ -268,4 +274,4 @@ and retrains the model; prefer pointing the user there over the terminal command
 - Long videos: work in bursts and keep notes; do not try to hold hundreds of
   sounds in your head at once.
 
-Use this only on recordings the user made of their own typing.
+Use this only on recordings of the user's own typing, or ones they are authorized to test.

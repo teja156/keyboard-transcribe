@@ -8,7 +8,7 @@ import sys
 
 
 def main(argv=None) -> None:
-    p = argparse.ArgumentParser(prog="keyboard-transcribe", description="Recover typed text from keystroke sounds.")
+    p = argparse.ArgumentParser(prog="keyboard-transcribe", description="Proof of concept of an acoustic side-channel attack: recover typed text from keystroke sounds. For your own or authorized recordings.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("devices", help="list microphones")

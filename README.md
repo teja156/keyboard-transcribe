@@ -1,29 +1,74 @@
 # keyboard-transcribe
 
-Work out what you typed in a video from the **sound of your keyboard**, and get
-captions (SRT) timed to the typing, ready to drop on an editing timeline.
+A proof of concept of an **acoustic side-channel attack on keyboards**: recovering
+what someone typed, including text hidden behind password dots, from nothing but
+the sound of their keys in a recording.
+
+Every key on a keyboard sounds slightly different. A microphone picks that up, so
+any recording of typing (a screen recording, a tutorial video, a live stream, a
+video call) leaks some of what was typed. This project shows how far that leak
+goes with ordinary tools, so the risk can be understood, demonstrated and
+defended against. It is for security research, education and awareness, on
+recordings you made yourself or are authorized to test.
 
 It is a [Claude Code](https://claude.com/claude-code) skill plus a small local
 program:
 
 - the **program** listens to the recording and measures every click: when it
-  happened, how loud, which key your trained model thinks it is, and which other
+  happened, how loud, which key a trained model thinks it is, and which other
   clicks in the same recording sound like the same key;
 - **Claude** reads those measurements (and the screen, if the video shows one) and
-  reasons out the text the way a person would: word shapes, repeated keys,
-  context, language. Where it is unsure it says so and gives you a ranked list of
-  other readings.
+  reasons out the text the way an analyst would: word shapes, repeated keys,
+  context, language. Where it is unsure it says so and gives a ranked list of
+  other readings, the way an attacker would build a wordlist.
 
-A local web interface shows the result next to the video, lets you correct any
-key, and records training data.
+A local dashboard shows the recovered text next to the recording, with every
+sound on a timeline, and records the training data.
 
-![The Videos tab: the recording, the text that was typed, every sound on a timeline, and what the model heard for one key](docs/images/videos.png)
+![A masked password being typed into a sign-in form, with the text recovered from the key sounds appearing below it and each sound on a timeline](docs/images/decode-demo.gif)
 
-*All screenshots here use simulated key sounds typed into the bundled demo page, not a real recording.*
+*A real recording: a test password typed into the bundled demo page. Top: the
+screen recording, password masked. Below: the text recovered from the sound,
+appearing as each key is pressed (amber = a guess), and every sound on a timeline.*
 
-> This is a proof of concept. It works best on ordinary words, sentences and
-> commands, where context fills the gaps. Random strings are only as good as the
-> per-key evidence.
+## What this demonstrates
+
+- **Sound alone carries the keys.** A simple classifier trained on a few thousand
+  labelled key presses names the right key most of the time on that keyboard.
+- **Reasoning closes the gap.** The classifier alone is wrong often. Combining its
+  ranked guesses with which clicks sound alike, typing rhythm, the visible screen
+  and language recovers whole sentences. A language model makes this step cheap.
+- **Masking the screen does not help.** Password dots hide the characters but
+  show exactly when each key was pressed, which makes the sound easier to read.
+- **Uncertainty becomes a short wordlist.** Where a key is unclear, the top two
+  or three candidates per position give a small set of guesses to try.
+
+### Threat model
+
+| The attacker needs | In this proof of concept |
+| --- | --- |
+| Audio of the target typing | A video or audio file you supply |
+| A model of how that keyboard sounds through that microphone | Trained from sessions where the typed keys are known |
+| A way to turn noisy per-key guesses into text | Claude, plus the screen if it is visible |
+
+The second row is the main practical barrier. Here the model is trained on the
+same keyboard and microphone, with every key labelled, which is the best case
+for the attacker. Published research has shown weaker starting points can work
+too (see [Background](#background)), so do not read this as a safe limit.
+
+## How to defend against it
+
+- **Do not type secrets while a microphone is recording.** That includes screen
+  recordings, streams, tutorials and calls. Mute first, or cut that part out.
+- **Do not type secrets at all where you can avoid it.** A password manager that
+  fills or pastes a password makes no per-key sound. Passkeys remove the password.
+- **Use a second factor.** A recovered password alone is then not enough.
+- **Treat a recorded password as exposed.** If a public recording has you typing
+  a real password, change it.
+- **Noise helps, but do not rely on it.** Music, speech or noise suppression over
+  the typing degrades this attack; it is not a guarantee against a better one.
+- **Prefer long random secrets.** Recovery leans heavily on language. Ordinary
+  words and sentences are far easier to reconstruct than random strings.
 
 ## Requirements
 
@@ -76,19 +121,14 @@ git clone https://github.com/teja156/keyboard-transcribe "$env:USERPROFILE\.clau
 That is all. The first time it runs, it creates its own Python environment and
 installs its packages (about a minute). To update later, `git pull` in that folder.
 
-## Use
+## Quick start
 
-In Claude Code, just ask:
+1. [Train it on your keyboard](#train-it-on-your-keyboard) (about 15 minutes, once per keyboard).
+2. Record yourself typing, with sound.
+3. [Decode the recording](#decode-a-recording) by asking Claude Code.
+4. Review the result in the dashboard.
 
-- "Decode the typing in `C:\videos\demo.mp4`"
-- "Make captions for what I type in this recording"
-- "I want to add keyboard training data"
-
-The first time you ask for a decode, Claude lists your keyboard sound profiles
-and asks which keyboard the recording was made on (or "a different keyboard, not
-trained"). It tells you which one it is using before it starts.
-
-Or open the web interface yourself.
+The dashboard is a local web page. Start it with:
 
 macOS / Linux:
 
@@ -102,20 +142,9 @@ Windows (PowerShell):
 python "$env:USERPROFILE\.claude\skills\keyboard-transcribe\run.py" web
 ```
 
-It opens http://localhost:8765.
-
-- **Videos** - every recording Claude Code has decoded for you. The typed text
-  fills in as the video plays; guessed characters are amber. Click any character,
-  or any bar in the sound timeline, to see what the model heard and to correct it.
-  Download the text and SRT captions. You do not add recordings here: ask Claude
-  Code to decode one and it appears.
-- **Train** - record your keyboard and train the model. See
-  [Train it on your keyboard](#train-it-on-your-keyboard). The page turns off the
-  browser's noise suppression and echo cancellation itself, because they erase
-  key clicks.
-
-The page does not decode anything itself. Decoding needs reasoning, and that
-happens in Claude Code through the skill.
+It opens http://localhost:8765 with two tabs: **Videos** (decoded recordings) and
+**Train** (record your keyboard and train the model). The page does not decode
+anything itself. Decoding needs reasoning, and that happens in Claude Code.
 
 ## Train it on your keyboard
 
@@ -125,7 +154,7 @@ tab of the dashboard.
 
 ![The Train tab: profile, new session, sessions so far, the coverage map and the Train button](docs/images/train.png)
 
-*Simulated key sounds, which are far easier than a real keyboard: expect a lower accuracy figure than the one shown.*
+*This screenshot and the next use simulated key sounds, which are far easier than a real keyboard: expect a lower accuracy figure than the one shown.*
 
 ### 1. Make a keyboard sound profile
 
@@ -134,11 +163,11 @@ coverage map and model, and they never mix. Press **New profile** and name it
 after the setup ("Desk keyboard, boom mic"). Make another profile whenever you
 change keyboard or microphone. **Rename** changes only the label.
 
-### 2. Set up as you would for a real video
+### 2. Set up as the target recording will be made
 
-- Use the same microphone, in the same position, that your videos are recorded with.
+- Use the same microphone, in the same position, as the recordings you will decode.
 - Keep the room as it normally is. Do not add noise suppression or a noise gate
-  for training if your videos do not have it, and the other way round.
+  for training if those recordings do not have it, and the other way round.
 - Type at your normal speed and force. Careful, slow typing sounds different.
 
 ### 3. Record a session
@@ -198,7 +227,7 @@ every new session; the button is disabled while the model is up to date.
 
 - **More sessions beat longer sessions.** Two sessions on different days capture
   more of how your typing really varies than one long one.
-- **Train on your video's own audio.** If you record with OBS or similar, keep it
+- **Train on the recording path itself.** If you record with OBS or similar, keep it
   recording while you do a terminal session, then run
   `run.py use-video my-desk recording.mp4 my-desk-video`. That session is
   labelled from the video's audio track, which is what you will decode later.
@@ -221,6 +250,109 @@ one, or `--profile none` to measure a recording from a keyboard you have not tra
 
 Decoding works without any training too, just with more guessing: Claude then
 relies on the screen, on which clicks sound alike, and on language.
+
+## Decode a recording
+
+### 1. Make a recording
+
+Record yourself typing with a microphone on: a screen recording (OBS or similar),
+a camera video, or audio alone. For a first test, open the bundled
+[demo page](demo/password-box.html) and type a made-up username and password
+into its sign-in form. It saves and sends nothing.
+
+Use the keyboard and microphone you trained a profile on. A recording from an
+untrained keyboard can still be decoded, with far more guessing.
+
+### 2. Ask Claude Code
+
+Give the path to the file and say what you know about it. The more context, the
+better the result, exactly as for a real attacker.
+
+A sign-in form with a masked password:
+
+```text
+Use the keyboard-transcribe skill to decode the typing in "C:\recordings\typing-a-password.mp4".
+I typed a username and then a password into a sign-in form on my desk keyboard.
+The password is masked on screen. Recover both, and give me a wordlist for the
+parts you are unsure of.
+```
+
+Ordinary text, with the screen visible:
+
+```text
+Use the keyboard-transcribe skill to decode the typing in "C:\recordings\typing-a-sentence.mp4".
+It is English prose typed into a text editor on my desk keyboard.
+```
+
+Audio only:
+
+```text
+Use the keyboard-transcribe skill to decode "C:\recordings\typing.wav". There is no video.
+It is a few sentences of ordinary English, typed on my desk keyboard.
+```
+
+Things worth saying in the prompt:
+
+- **Which keyboard.** If you do not say, Claude lists your keyboard sound profiles
+  and asks, including "a different keyboard, not trained".
+- **What kind of text.** Prose, shell commands, code, a password, a random string.
+- **The language**, if it is not English.
+- **What is visible.** A masked field still shows when each key landed.
+
+### 3. What Claude does
+
+1. Confirms the keyboard sound profile and tells you which one it is using.
+2. Runs the program to measure every sound: time, loudness, the model's ranked
+   key guesses, and which other sounds in the recording match it.
+3. Looks at video frames. Visible text is read directly; a masked field gives the
+   exact moment of each key and each deletion.
+4. Decides which sounds are key presses and which are releases, then works out
+   the text from the candidates, the matching sounds, rhythm and language.
+5. Tells you what it recovered and what each part rests on: read from the screen,
+   a confident match by sound, or inferred from context.
+6. Writes a wordlist for the unsure parts, most likely first.
+7. Adds the result to the dashboard.
+
+A short recording takes a few minutes. Long ones take longer, because every
+sound is weighed.
+
+### 4. Read the result
+
+In the dashboard's **Videos** tab the recovered text fills in as the recording
+plays. Amber characters are guesses. Click any character, or any bar in the
+timeline, to hear that sound, see what the model heard, and correct the key.
+
+![A decoded sign-in: username in clear, password recovered with eight guessed characters, the model's candidates for one key, and a wordlist of other readings](docs/images/decode-password.png)
+
+*A real recording of a test password typed into the demo page. The right-hand
+panel is the wordlist: other readings of the password, most likely first.*
+
+![A decoded passage of prose with every key press on the timeline](docs/images/decode-sentence.png)
+
+*A real recording of a paragraph typed into a text editor. The screen was
+visible, so the text itself was read from the video and the sound gave the timing.*
+
+The same files are written next to your recording:
+
+| File | What it is |
+| --- | --- |
+| `<name>.typed.txt` | The recovered text |
+| `<name>.candidates.txt` | Other readings of the unsure parts, most likely first |
+| `<name>.typed.json` | Every key with its time and whether it was a guess |
+| `<name>.typewriter.srt`, `<name>.lines.srt` | Timed text, to overlay on the recording |
+
+### An audio-only example
+
+The paragraph above was also decoded from its audio track alone. That reading
+differed from the on-screen text in 5 of 299 characters: `i` for `I`, `gentle`
+for `gently`, `plan` for `plans`, and two commas. This is one run on one
+keyboard, not a controlled measurement.
+
+### Without Claude
+
+`python run.py decode <recording>` runs the trained model on its own and prints
+its best guess per key. It is fast and much less accurate, which is the point of
+the comparison: the classifier supplies evidence, the reasoning supplies the text.
 
 ## Where your files are kept
 
@@ -252,7 +384,7 @@ All through `python run.py <command>`:
 | `devices`, `record`, `use-video`, `label`, `train` | Collect training data and train |
 | `evidence <media>` | Measure every sound; writes the evidence sheet, spectrograms and frames |
 | `frames <media>` | Pull frames or a contact sheet of part of the screen |
-| `captions <evidence> <decisions>` | Turn decisions into text and SRT files |
+| `captions <evidence> <decisions>` | Turn decisions into the recovered text, plus timed SRT files for overlaying it on the recording |
 | `web-add <media>` | Put a finished result into the web interface |
 | `decode <media>` | Fully automatic decode with the model only (least accurate) |
 | `suggest <evidence>` | Rough dictionary-word draft of a long passage |
@@ -274,23 +406,43 @@ decode the recording. It saves and sends nothing.
 
 ## Limits
 
-- Expect the model alone to be wrong often. On the author's keyboard it names the
-  right key for about 85% of held-out training presses, and for about 58% in a
-  separate screen recording. The reasoning step is what makes the result usable.
+This is a proof of concept, not a finished attack tool.
+
+- The model alone is wrong often. On the author's keyboard it names the right key
+  for about 85% of held-out training presses, and for about 58% in a separate
+  screen recording. The reasoning step is what makes the result usable.
+- It works best on ordinary words, sentences and commands, where context fills
+  the gaps. Random strings are only as good as the per-key evidence.
+- It needs labelled training on the same keyboard and microphone. A recording made
+  with a different microphone or capture path gets poor model guesses; decoding
+  then leans on the other evidence.
 - Capitals and Shift characters are only detected if the profile was trained with
   Shift (Train tab sessions); otherwise output is lower-case.
-- The terminal `record` command is Windows-only; the Train tab works everywhere.
-- Key positions assume a US keyboard layout.
-- A recording made with a different microphone or capture path than the training
-  data gets poor model guesses; decoding then leans on the other evidence.
 - Music, speech or heavy noise over the typing will break it.
+- Key positions assume a US keyboard layout.
+- The terminal `record` command is Windows-only; the Train tab works everywhere.
+
+## Background
+
+Recovering keystrokes from sound is a long-studied side channel. Starting points:
+
+- Asonov and Agrawal, "Keyboard Acoustic Emanations" (2004)
+- Zhuang, Zhou and Tygar, "Keyboard Acoustic Emanations Revisited" (2005)
+- Harrison, Toreini and Mehrnezhad, "A Practical Deep Learning-Based Acoustic
+  Side Channel Attack on Keyboards" (2023)
+
+This project is not a reproduction of any of them. It uses a deliberately simple
+classifier and puts the weight on reasoning over its output.
 
 ## Responsible use
 
-keyboard-transcribe is for captioning **your own** recordings. Recovering what other
-people type from audio without their consent is a privacy violation and may be
-illegal where you live. It is also a reminder: if a recording of you typing a
-real password is public, treat that password as exposed.
+Use keyboard-transcribe only on recordings of your own typing, or where you have
+explicit permission to test, such as an authorized security assessment or a
+consenting participant in a demonstration.
+
+Recovering what other people type without their consent is a privacy violation
+and is illegal in many places. The authors provide this for research, education
+and defence, and accept no responsibility for misuse.
 
 ## Licence
 
